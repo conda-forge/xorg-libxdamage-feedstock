@@ -1,4 +1,6 @@
 #! /bin/bash
+# Get an updated config.sub and config.guess
+cp $BUILD_PREFIX/share/gnuconfig/config.* .
 
 set -e
 
@@ -18,6 +20,14 @@ else
     mprefix="$PREFIX"
     uprefix="$PREFIX"
 fi
+
+configure_args=(
+    --prefix=$mprefix
+    --disable-static
+    --disable-dependency-tracking
+    --disable-selective-werror
+    --disable-silent-rules
+)
 
 # On Windows we need to regenerate the configure scripts.
 if [ -n "$CYGWIN_PREFIX" ] ; then
@@ -42,14 +52,10 @@ else
     cp -f $BUILD_PREFIX/share/gnuconfig/config.* .
 fi
 
+# m2w64 v15 workaround: https://github.com/conda-forge/m2-binary-packages-feedstock/pull/29
+configure_args+=(--build=${CONDA_TOOLCHAIN_BUILD} --host=${CONDA_TOOLCHAIN_HOST})
+
 export PKG_CONFIG_LIBDIR=$uprefix/lib/pkgconfig:$uprefix/share/pkgconfig
-configure_args=(
-    --prefix=$mprefix
-    --disable-static
-    --disable-dependency-tracking
-    --disable-selective-werror
-    --disable-silent-rules
-)
 
 ./configure "${configure_args[@]}"
 make -j$CPU_COUNT
